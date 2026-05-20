@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\VisitRequestSubmitted;
 use App\Models\Patient;
 use App\Models\VisitRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class FamilyController extends Controller
 {
@@ -68,7 +70,7 @@ class FamilyController extends Controller
             ->where('family_member_id', auth()->id())
             ->firstOrFail();
 
-        VisitRequest::create([
+        $visitRequest = VisitRequest::create([
             'family_member_id' => auth()->id(),
             'patient_id' => $request->patient_id,
             'visit_time' => $request->visit_time,
@@ -76,7 +78,11 @@ class FamilyController extends Controller
             'status' => 'pending',
         ]);
 
-        return redirect()->route('family.dashboard')->with('success', 'Visit request submitted successfully.');
+        if ($patient->doctor && $patient->doctor->email) {
+            Mail::to($patient->doctor->email)->send(new VisitRequestSubmitted($visitRequest));
+        }
+
+        return redirect()->route('family.dashboard')->with('success', 'Visit request submitted successfully. Your doctor has been notified.');
     }
 
     public function myVisits(Request $request)

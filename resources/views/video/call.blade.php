@@ -20,9 +20,12 @@
         </div>
         <div class="flex items-center gap-4">
             <span class="text-gray-400 text-sm hidden sm:inline">Room: {{ $room->room_name }}</span>
-            <a href="{{ $user->isAdmin() ? route('admin.dashboard') : ($user->isDoctor() ? route('doctor.dashboard') : route('family.dashboard')) }}" class="text-red-400 hover:text-red-300 transition-colors font-medium text-sm">
-                <i class="fas fa-phone-slash mr-1"></i> Leave
-            </a>
+            <form id="end-call-form" method="POST" action="{{ route('video.end', $room->id) }}">
+                @csrf
+                <button type="submit" class="text-red-400 hover:text-red-300 transition-colors font-medium text-sm inline-flex items-center gap-1">
+                    <i class="fas fa-phone-slash"></i> Leave
+                </button>
+            </form>
         </div>
     </div>
 
@@ -57,8 +60,25 @@
             }
         };
         const api = new JitsiMeetExternalAPI(domain, options);
+        const csrfToken = '{{ csrf_token() }}';
+        const endCallUrl = '{{ route('video.end', $room->id) }}';
+
+        function endVideoCall() {
+            return fetch(endCallUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json',
+                },
+                body: new URLSearchParams({ _token: csrfToken }),
+            });
+        }
+
         api.addEventListener('readyToClose', () => {
-            window.location.href = '{{ $user->isDoctor() ? route("doctor.dashboard") : route("family.dashboard") }}';
+            endVideoCall().finally(() => {
+                window.location.href = '{{ $user->isDoctor() ? route("doctor.dashboard") : route("family.dashboard") }}';
+            });
         });
     </script>
 </body>
