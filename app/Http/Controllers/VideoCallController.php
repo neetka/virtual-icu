@@ -44,6 +44,6 @@ class VideoCallController extends Controller
             VisitRequest::where('id', $room->visit_request_id)->update(['status' => 'completed']);
         }
 
-        return redirect()->back()->with('success', 'Meeting ended successfully.');
+        return redirect()->route('dashboard')->with('success', 'Meeting ended successfully.');
     }
 }

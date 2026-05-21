@@ -20,12 +20,18 @@
         </div>
         <div class="flex items-center gap-4">
             <span class="text-gray-400 text-sm hidden sm:inline">Room: {{ $room->room_name }}</span>
-            <form id="end-call-form" method="POST" action="{{ route('video.end', $room->id) }}">
-                @csrf
-                <button type="submit" class="text-red-400 hover:text-red-300 transition-colors font-medium text-sm inline-flex items-center gap-1">
+            @if(auth()->user()->isFamily())
+                <a href="{{ route('dashboard') }}" class="text-red-400 hover:text-red-300 transition-colors font-medium text-sm inline-flex items-center gap-1">
                     <i class="fas fa-phone-slash"></i> Leave
-                </button>
-            </form>
+                </a>
+            @else
+                <form id="end-call-form" method="POST" action="{{ route('video.end', $room->id) }}">
+                    @csrf
+                    <button type="submit" class="text-red-400 hover:text-red-300 transition-colors font-medium text-sm inline-flex items-center gap-1">
+                        <i class="fas fa-phone-slash"></i> Leave & End
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -76,9 +82,13 @@
         }
 
         api.addEventListener('readyToClose', () => {
-            endVideoCall().finally(() => {
-                window.location.href = '{{ $user->isDoctor() ? route("doctor.dashboard") : route("family.dashboard") }}';
-            });
+            @if(auth()->user()->isFamily())
+                window.location.href = '{{ route("dashboard") }}';
+            @else
+                endVideoCall().finally(() => {
+                    window.location.href = '{{ route("dashboard") }}';
+                });
+            @endif
         });
     </script>
 </body>
